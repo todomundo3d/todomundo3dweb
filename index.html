@@ -345,22 +345,41 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeCart()});
 $("catalogSearch").addEventListener("input",renderCatalog);$("categoryFilter").addEventListener("change",renderCatalog);
 $("menuToggle").addEventListener("click",()=>{const open=$("mainNav").classList.toggle("open");$("menuToggle").setAttribute("aria-expanded",String(open))});
 $("mainNav").querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{$("mainNav").classList.remove("open");$("menuToggle").setAttribute("aria-expanded","false")}));
-async function sendEmail(payload,subject){
- const response=await fetch("https://formsubmit.co/ajax/todomundo3d2026@gmail.com",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({...payload,_subject:subject,_template:"table"})});
- const result=await response.json();if(!response.ok||result.success===false)throw new Error(result.message||"No se pudo enviar");
+async function sendEmail(payload, subject){
+ const formData = new FormData();
+ Object.entries(payload).forEach(([key, value]) => formData.append(key, String(value ?? "")));
+ formData.append("_subject", subject);
+ formData.append("_template", "table");
+ formData.append("_captcha", "false");
+ if (payload.email) formData.append("_replyto", payload.email);
+
+ const response = await fetch("https://formsubmit.co/ajax/todomundo3d2026@gmail.com", {
+  method: "POST",
+  headers: { "Accept": "application/json" },
+  body: formData
+ });
+
+ let result = {};
+ try { result = await response.json(); } catch (_) {}
+
+ if (!response.ok || result.success === false || result.success === "false") {
+  console.error("Error de FormSubmit:", response.status, result);
+  throw new Error(result.message || "No se pudo enviar");
+ }
+ return result;
 }
 $("orderForm").addEventListener("submit",async e=>{
  e.preventDefault();if(!Object.keys(cart).length){$("orderStatus").textContent="Añade algún producto antes de enviar el pedido.";return}
  const btn=$("sendOrder"),status=$("orderStatus"),f=new FormData(e.currentTarget);
  const order=Object.entries(cart).filter(([id,q])=>q>0).map(([id,q])=>{const p=PRODUCTS.find(x=>x.id===id);return `${p.name} x${q} — ${euro(p.price*q)} (${p.dropLabel})`});
- const payload={nombre:f.get("name"),email_cliente:f.get("email"),telefono:f.get("phone")||"No indicado",direccion:f.get("address")||"No indicada",comentarios:f.get("comments")||"Ninguno",productos:order.join("\n"),subtotal:euro(cartSubtotal()),descuento_por_3_objetos:euro(cartDiscount()),total_estimado:euro(cartTotal()),nota:"Si el pedido contiene 3 o más objetos, se aplica un descuento único de 5 €. Pedido recibido antes del pago. No se ha cobrado nada."};
+ const payload={nombre:f.get("name"),email:f.get("email"),telefono:f.get("phone")||"No indicado",direccion:f.get("address")||"No indicada",comentarios:f.get("comments")||"Ninguno",productos:order.join(" | "),subtotal:euro(cartSubtotal()),descuento_por_3_objetos:euro(cartDiscount()),total_estimado:euro(cartTotal()),nota:"Si el pedido contiene 3 o más objetos, se aplica un descuento único de 5 €. Pedido recibido antes del pago. No se ha cobrado nada."};
  btn.disabled=true;btn.textContent="Enviando…";status.className="order-status";status.textContent="Enviando solicitud…";
  try{await sendEmail(payload,"Nuevo pedido web — Todo Mundo 3D");status.className="order-status ok";status.textContent="¡Pedido enviado! Te contactaremos para confirmar disponibilidad, envío y forma de pago.";cart={};saveCart();e.currentTarget.reset();btn.textContent="Pedido enviado"}
  catch(err){status.className="order-status error";status.textContent="No se pudo enviar. Inténtalo de nuevo o escríbenos a todomundo3d2026@gmail.com.";btn.disabled=false;btn.textContent="Reintentar envío"}
 });
 $("customForm").addEventListener("submit",async e=>{
  e.preventDefault();const form=e.currentTarget,btn=form.querySelector("button[type=submit]"),f=new FormData(form);btn.disabled=true;btn.textContent="Enviando…";
- try{await sendEmail({nombre:f.get("nombre"),email_cliente:f.get("email"),idea:f.get("idea"),formato:f.get("formato"),presupuesto:f.get("presupuesto"),detalles:f.get("detalles")||"Sin detalles",fecha:f.get("fecha")||"Sin especificar"},"Nuevo encargo a medida — Todo Mundo 3D");toast("¡Idea enviada! Te responderemos por correo.");form.reset()}
+ try{await sendEmail({nombre:f.get("nombre"),email:f.get("email"),idea:f.get("idea"),formato:f.get("formato"),presupuesto:f.get("presupuesto"),detalles:f.get("detalles")||"Sin detalles",fecha:f.get("fecha")||"Sin especificar"},"Nuevo encargo a medida — Todo Mundo 3D");toast("¡Idea enviada! Te responderemos por correo.");form.reset()}
  catch(err){toast("No se pudo enviar. Escríbenos por email.");}
  finally{btn.disabled=false;btn.textContent="Enviar mi idea →"}
 });
