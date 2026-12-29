@@ -388,14 +388,18 @@ $("orderForm").addEventListener("submit",async e=>{
  e.preventDefault();if(!Object.keys(cart).length){$("orderStatus").textContent="Añade algún producto antes de enviar el pedido.";return}
  const btn=$("sendOrder"),status=$("orderStatus"),f=new FormData(e.currentTarget);
  const order=Object.entries(cart).filter(([id,q])=>q>0).map(([id,q])=>{const p=PRODUCTS.find(x=>x.id===id);return `${p.name} x${q} — ${euro(p.price*q)} (${p.dropLabel})`});
- const payload={nombre:f.get("name"),email_cliente:f.get("email"),telefono:f.get("phone")||"No indicado",direccion:f.get("address")||"No indicada",comentarios:f.get("comments")||"Ninguno",productos:order.join("\n"),subtotal:euro(cartSubtotal()),descuento_por_3_objetos:euro(cartDiscount()),total_estimado:euro(cartTotal()),nota:"Si el pedido contiene 3 o más objetos, se aplica un descuento único de 5 €. Pedido recibido antes del pago. No se ha cobrado nada."};
+ const customerName=f.get("name"), customerEmail=f.get("email");
+ const orderMessage=`PEDIDO NUEVO\\n\\nCliente: ${customerName}\\nEmail: ${customerEmail}\\nTeléfono: ${f.get("phone")||"No indicado"}\\nEntrega: ${f.get("address")||"No indicada"}\\nComentarios: ${f.get("comments")||"Ninguno"}\\n\\nProductos:\\n${order.join("\\n")}\\n\\nSubtotal: ${euro(cartSubtotal())}\\nDescuento: ${euro(cartDiscount())}\\nTotal estimado: ${euro(cartTotal())}\\n\\nPedido sin pago: confirmar disponibilidad, envío y forma de pago.`;
+ const payload={name:customerName,email:customerEmail,message:orderMessage,nombre:customerName,email_cliente:customerEmail,telefono:f.get("phone")||"No indicado",direccion:f.get("address")||"No indicada",comentarios:f.get("comments")||"Ninguno",productos:order.join("\\n"),subtotal:euro(cartSubtotal()),descuento_por_3_objetos:euro(cartDiscount()),total_estimado:euro(cartTotal()),nota:"Si el pedido contiene 3 o más objetos, se aplica un descuento único de 5 €. Pedido recibido antes del pago. No se ha cobrado nada."};
  btn.disabled=true;btn.textContent="Enviando…";status.className="order-status";status.textContent="Enviando solicitud…";
  try{await sendEmail(payload,"Nuevo pedido web — Todo Mundo 3D");status.className="order-status ok";status.textContent="¡Pedido enviado! Te contactaremos para confirmar disponibilidad, envío y forma de pago.";cart={};saveCart();e.currentTarget.reset();btn.textContent="Pedido enviado"}
- catch(err){status.className="order-status error";status.textContent="No se pudo enviar. Inténtalo de nuevo o escríbenos a todomundo3d2026@gmail.com.";btn.disabled=false;btn.textContent="Reintentar envío"}
+ catch(err){console.error("Web3Forms:",err);status.className="order-status error";status.textContent="No se pudo enviar: "+(err.message||"error desconocido")+". Revisa la conexión e inténtalo de nuevo.";btn.disabled=false;btn.textContent="Reintentar envío"}
 });
 $("customForm").addEventListener("submit",async e=>{
  e.preventDefault();const form=e.currentTarget,btn=form.querySelector("button[type=submit]"),f=new FormData(form);btn.disabled=true;btn.textContent="Enviando…";
- try{await sendEmail({nombre:f.get("nombre"),email_cliente:f.get("email"),idea:f.get("idea"),formato:f.get("formato"),presupuesto:f.get("presupuesto"),detalles:f.get("detalles")||"Sin detalles",fecha:f.get("fecha")||"Sin especificar"},"Nuevo encargo a medida — Todo Mundo 3D");toast("¡Idea enviada! Te responderemos por correo.");form.reset()}
+ const customName=f.get("nombre"), customEmail=f.get("email");
+ const customMessage=`ENCARGO A MEDIDA\\n\\nCliente: ${customName}\\nEmail: ${customEmail}\\nIdea: ${f.get("idea")}\\nFormato: ${f.get("formato")}\\nPresupuesto: ${f.get("presupuesto")}\\nDetalles: ${f.get("detalles")||"Sin detalles"}\\nFecha: ${f.get("fecha")||"Sin especificar"}`;
+ try{await sendEmail({name:customName,email:customEmail,message:customMessage,nombre:customName,email_cliente:customEmail,idea:f.get("idea"),formato:f.get("formato"),presupuesto:f.get("presupuesto"),detalles:f.get("detalles")||"Sin detalles",fecha:f.get("fecha")||"Sin especificar"},"Nuevo encargo a medida — Todo Mundo 3D");toast("¡Idea enviada! Te responderemos por correo.");form.reset()}
  catch(err){toast("No se pudo enviar. Escríbenos por email.");}
  finally{btn.disabled=false;btn.textContent="Enviar mi idea →"}
 });
