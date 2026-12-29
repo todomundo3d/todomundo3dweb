@@ -365,7 +365,7 @@ $("catalogSearch").addEventListener("input",renderCatalog);$("categoryFilter").a
 $("menuToggle").addEventListener("click",()=>{const open=$("mainNav").classList.toggle("open");$("menuToggle").setAttribute("aria-expanded",String(open))});
 $("mainNav").querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{$("mainNav").classList.remove("open");$("menuToggle").setAttribute("aria-expanded","false")}));
 // CONFIGURACIÓN DE CORREO: sustituye esta clave por la que te da Web3Forms.
-const WEB3FORMS_ACCESS_KEY = "PEGA_AQUI_TU_ACCESS_KEY";
+const WEB3FORMS_ACCESS_KEY = "d4f19bba-cd04-45a9-b10a-4d6ec00d4d92";
 
 async function sendEmail(payload,subject){
  if(!WEB3FORMS_ACCESS_KEY || WEB3FORMS_ACCESS_KEY==="PEGA_AQUI_TU_ACCESS_KEY"){
